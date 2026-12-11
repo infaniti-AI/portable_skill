@@ -1,134 +1,80 @@
-# portable_skill
+# portable_skill — Agent Operating Guide
 
-This is a distilled summary of lessons from many past projects: https://github.com/infaniti-AI/portable_skill
+This file is placed in a host project's working directory so coding agents can use the shared [`portable_skill`](https://github.com/infaniti-AI/portable_skill) catalog. Never assume your current working directory (`cwd`) is the `portable_skill` clone.
 
-The catalog holds reusable capability modules and agent skills. Each module documents one capability (architecture, env names, schema, setup, failure prevention, tests, checklist). Skills are workflows that combine several modules.
+**Precedence:** Catalog entries are advisory. Whenever a skill or module conflicts with the host project's own code, conventions, or instructions, the host project wins.
 
-## Repository structure
+## 1. Before starting your task: bootstrap the catalog
 
-- `modules/<name>.md` — small reusable capability docs with frontmatter
-- `skills/<name>/` — workflows that combine several modules
-- `skills/search-modules/` — **start here**: search the catalog, then read the best modules and everything they `requires`
+Run these checks once at startup before designing or writing code. Requirements: `git` and Python 3 standard library (`rg` optional).
 
-Requirements: Python 3 standard library. `rg` is optional and recommended. No other packages.
-
-## Install
-
-Before using the catalog, get a clone on disk and make its skills available to your agent.
-
-### 1. Clone or update the catalog
+1. **Ensure the catalog clone exists on disk and pull updates if clean** (never clone inside the host project repo):
 
 ```bash
-# If PORTABLE_SKILL_DIR is set and exists, use it
-DIR="${PORTABLE_SKILL_DIR:-$HOME/portable_skill}"
-
-# Clone if missing
-if [ ! -d "$DIR" ]; then
-  git clone https://github.com/infaniti-AI/portable_skill "$DIR"
+ROOT="${PORTABLE_SKILL_DIR:-$HOME/portable_skill}"
+if [ ! -d "$ROOT" ]; then
+  git clone https://github.com/infaniti-AI/portable_skill "$ROOT"
+elif [ -d "$ROOT/.git" ] && [ -z "$(git -C "$ROOT" status --porcelain 2>/dev/null)" ]; then
+  git -C "$ROOT" pull --ff-only || true
 fi
-
-# Pull if the worktree is clean (skip if dirty)
-if git -C "$DIR" diff-index --quiet HEAD 2>/dev/null; then
-  git -C "$DIR" pull --ff-only
-fi
+ROOT="$(cd "$ROOT" && pwd)"
 ```
 
-### 2. Symlink skills for your agent
+2. **Identify which agent runtime you are and pick your user-level skills directory:**
 
-Symlink each directory under `skills/` into the user-level skills directory your agent loads. Link the whole folder so `scripts/` stays next to `SKILL.md`. **Choose the right path for your agent:**
+| Agent | User-level skills directory (`SKILLS_DIR`) |
+| --- | --- |
+| Codex | `~/.agents/skills` |
+| Claude Code | `~/.claude/skills` |
+| Cursor CLI | `~/.cursor/skills` (also reads `~/.agents/skills`) |
+| OpenCode | `~/.config/opencode/skills` (also reads `~/.agents/skills`) |
 
-| Agent | User-level skills directory | Documentation |
-|-------|----------------------------|---------------|
-| **Codex** | `~/.agents/skills/` | https://learn.chatgpt.com/docs/build-skills.md |
-| **Claude Code** | `~/.claude/skills/` | https://code.claude.com/docs/en/skills |
-| **Cursor CLI** | `~/.cursor/skills/` or `~/.agents/skills/` | https://cursor.com/docs/context/skills |
-| **OpenCode** | `~/.config/opencode/skills/` | https://opencode.ai/docs/skills/ |
-
-**Example for Cursor CLI** (replace `~/.cursor/skills/` with the path for your agent):
+3. **Symlink every catalog skill folder into `$SKILLS_DIR`** (idempotent; links the whole folder so `scripts/` stays next to `SKILL.md`, and never clobbers existing entries):
 
 ```bash
-DIR="${PORTABLE_SKILL_DIR:-$HOME/portable_skill}"
-SKILLS_DIR="$HOME/.cursor/skills"
 mkdir -p "$SKILLS_DIR"
-
-# Symlink each skill folder (idempotent)
-for skill in "$DIR"/skills/*/; do
-  skill_name=$(basename "$skill")
-  target="$SKILLS_DIR/$skill_name"
-  
-  # Skip if symlink already points to the right place
-  if [ -L "$target" ] && [ "$(readlink "$target")" = "$skill" ]; then
-    continue
-  fi
-  
-  # Skip if a different skill with the same name exists
-  if [ -e "$target" ] || [ -L "$target" ]; then
-    echo "Skipping $skill_name: already exists"
-    continue
-  fi
-  
-  ln -s "$skill" "$target"
+for src in "$ROOT"/skills/*; do
+  [ -f "$src/SKILL.md" ] || continue
+  dest="$SKILLS_DIR/$(basename "$src")"
+  [ -e "$dest" ] || [ -L "$dest" ] || ln -s "$src" "$dest"
 done
 ```
 
-**Note for agents reading `~/.agents/skills/`:** Codex, Cursor CLI, and OpenCode also read this shared directory. If you work across multiple agents, symlink to `~/.agents/skills/` and they will all see the skills.
+4. **Using skills in the current session:** Skills symlinked mid-session may not appear in your loaded skill list until the next session (or a manual reload). Right now, you can read `$ROOT/skills/<name>/SKILL.md` directly and execute scripts from `$ROOT/skills/...`.
 
-## Use during work
+Once installed or verified, continue with your assigned task.
 
-When a task resembles a past scenario — auth, billing, background jobs, AI chat with memory, alerts, bootstrapping, privacy, or similar — search the catalog first via the `search-modules` skill before designing from scratch.
+## 2. Skills vs. modules
 
-**Workflow:**
+- **Skill (`$ROOT/skills/<name>/SKILL.md`)** — A complete, end-to-end workflow that sequences multiple capabilities, cross-checks, and finish criteria.
+- **Module (`$ROOT/modules/<name>.md`)** — A small reference for one reusable capability (architecture, env vars, schema, setup, pitfalls, tests, checklist).
 
-1. Search for relevant modules using keywords (via `search-modules` skill or the bundled `search.py` script)
-2. Read the top matches in full
-3. Follow the `requires` closure: open every module listed in `requires` and repeat until no new names appear
-4. Apply the guidance: follow the module's architecture, env var names, schema, setup order, and checklist
-5. Implement in your project with your project's names and conventions
+**Decision rule:**
+1. Scan **Available skills** below. If your task fits an end-to-end workflow, open that skill and follow the whole workflow (it tells you which modules to load and in what order).
+2. Otherwise — or if you only need guidance on one piece — use `search-modules` (`python3 "$ROOT/skills/search-modules/scripts/search.py" <keywords>`), read the top matching modules in full, and transitively read every module listed in their `requires` frontmatter until no new names appear.
+3. If nothing matches, proceed normally without inventing catalog references. When a module marks a point `> NOTE: unverified`, verify it against current vendor docs before relying on it.
 
-**The catalog is guidance.** When your project's own code or instructions conflict with a module, the project wins.
+### Available skills
 
-## Contribute at the end of work
+- `bootstrap-next-supabase` — Bootstrap a signed-in Next.js + Supabase app shell (magic-link auth, RLS, short-lived M2M JWTs, cache components, CSP, scrubbed Sentry, consent-gated PostHog, versioned legal consent).
+- `add-stripe-billing` — Add hosted Stripe Checkout, signed webhooks, refund cancellation, and server-side plan entitlements to an app with signed-in users.
+- `ai-chat-with-memory` — Stream a tool-calling LangGraph chat with encrypted checkpoints, hierarchical memory, pgvector retrieval, and PII-masked traces.
+- `background-jobs` — Run Dramatiq Redis workers for delayed LLM comments and a separate Azure Functions daily timer for CRM scans and account wipes.
+- `account-privacy-ops` — Export decrypted user data, send transactional email, sync CRM contacts, and run scheduled account/data wipes with masked logs.
+- `resolve-alert` — Investigate Azure or Better Stack alerts (including incomplete handoffs), correlate live evidence with deployed code, verify a minimal fix, and judge merge vs. human review.
+- `search-modules` — Search module frontmatter by keyword via `scripts/search.py` and load the full `requires` dependency closure before building a capability.
 
-When finishing, if you solved something that took real effort and is likely to recur, distill it into a new module or skill, or revise an existing one instead of duplicating.
+## 3. Contribute back after finishing
 
-**What to capture:**
-- A capability or workflow that required debugging, research, or design
-- Something that generalizes beyond this project
-- Patterns that will save time for future work
+If you solved something hard-won that is likely to recur across projects, capture it in `$ROOT` before wrapping up. Prefer revising an existing module or skill over creating a duplicate.
 
-**What NOT to capture:**
-- One-off project specifics (product names, internal service URLs, secrets)
-- Trivial or widely-known patterns
-- Quick fixes for accidental bugs
+- Write a **module** for a single small capability, or a **skill** for a workflow that combines multiple modules.
+- **Keep it product-agnostic:** use generic identifiers (`Item`, `app_user`, `example.com`). Never include product names, internal URLs, or secrets.
+- **Git hygiene:** work on a new branch inside `$ROOT` (never commit catalog edits to the host repo) and **do not push** unless the human running the session asks you to.
 
-**How to contribute:**
+### Authoring rules
 
-1. Write it in your local portable_skill clone:
-   - Modules go in `modules/<kebab-name>.md`
-   - Skills go in `skills/<kebab-name>/SKILL.md`
-2. Keep it product-agnostic: use generic names (`Item`, `app_user`, `example.com`). No secrets or product names.
-3. Follow the frontmatter and line-limit rules (see below)
-4. Run any validation the repo has (currently none, but check for scripts)
-5. Commit on a branch in your portable_skill clone
-6. **Do not push** unless the human running the work asks you to
+There is no automated validator in the repo, so verify these constraints yourself before committing:
 
-**To contribute back to the catalog, the human can open a PR from their branch.**
-
-## Add a module
-
-Create `modules/<kebab-name>.md` at or under 600 lines. Frontmatter keys, all required:
-- `name` (equals the filename without `.md`)
-- `title`
-- `summary`
-- `stack` (lowercase)
-- `tags` (lowercase)
-- `requires` (every entry must be an existing module name)
-- `related_skills` (every entry must be an existing skill folder)
-- `status` (`stable` or `draft`)
-- `updated` (`YYYY-MM-DD`)
-
-Example code uses generic names (`Item`, `app_user`, `example.com`). No secrets and no product names.
-
-## Add a skill
-
-Create `skills/<kebab-name>/SKILL.md`. The folder name equals frontmatter `name` and matches `^[a-z0-9]+(-[a-z0-9]+)*$` (64 characters max). `description` says what it does and when to use it (1–1024 characters). Body stays under 500 lines. Load modules by running `search-modules`, not by copying them.
+- **Module (`$ROOT/modules/<kebab-name>.md`):** At or under 600 lines. Required YAML frontmatter keys (all nine): `name` (lowercase kebab-case matching the filename without `.md`), `title`, `summary`, `stack` (lowercase list), `tags` (lowercase list), `requires` (list of existing module names, or `[]`), `related_skills` (list of existing skill folder names, or `[]`), `status` (`stable` or `draft`), and `updated` (`YYYY-MM-DD`).
+- **Skill (`$ROOT/skills/<kebab-name>/SKILL.md`):** Directory name and frontmatter `name` must match `^[a-z0-9]+(-[a-z0-9]+)*$` (1–64 chars). Frontmatter `description` (1–1024 chars) must state what the skill does and when to use it. Keep the body under 500 lines and load modules via `search-modules` rather than copying module setup inline.
