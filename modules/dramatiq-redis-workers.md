@@ -5,7 +5,7 @@ summary: Run async background actors on a Redis broker, cap retries at two, and 
 stack: [django, dramatiq, redis, postgres]
 tags: [workers, redis, postgres, retries]
 requires: []
-related_skills: [background-jobs]
+related_skills: []
 status: stable
 updated: 2026-10-26
 ---

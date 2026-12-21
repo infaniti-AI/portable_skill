@@ -5,7 +5,7 @@ summary: Queue welcome and support-confirmation mail through Azure Communication
 stack: [python, azure]
 tags: [email, transactional]
 requires: []
-related_skills: [account-privacy-ops]
+related_skills: []
 status: stable
 updated: 2026-10-21
 ---

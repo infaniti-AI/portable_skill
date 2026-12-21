@@ -5,7 +5,7 @@ summary: Initialize Sentry on the browser, Node server, and edge runtime, upload
 stack: [nextjs, sentry]
 tags: [observability, privacy, errors]
 requires: []
-related_skills: [bootstrap-next-supabase]
+related_skills: []
 status: stable
 updated: 2026-10-21
 ---
