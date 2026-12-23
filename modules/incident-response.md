@@ -5,7 +5,7 @@ summary: Complete partial email handoffs, correlate read-only Azure and Better S
 stack: [azure, betterstack, git, codex]
 tags: [incident, alert, monitoring, remediation]
 requires: []
-related_skills: [resolve-alert]
+related_skills: []
 status: stable
 updated: 2026-11-06
 ---

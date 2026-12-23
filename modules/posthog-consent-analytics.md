@@ -5,7 +5,7 @@ summary: Gate the PostHog snippet, identity, and custom events on analytics cons
 stack: [nextjs, posthog]
 tags: [analytics, consent, privacy]
 requires: [content-security-policy]
-related_skills: [bootstrap-next-supabase]
+related_skills: []
 status: stable
 updated: 2026-11-03
 ---

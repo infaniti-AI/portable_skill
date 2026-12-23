@@ -5,7 +5,7 @@ summary: Turn on cacheComponents, store shared and derived reads in the remote c
 stack: [nextjs]
 tags: [cache, rendering, security]
 requires: []
-related_skills: [bootstrap-next-supabase]
+related_skills: []
 status: stable
 updated: 2026-11-03
 ---

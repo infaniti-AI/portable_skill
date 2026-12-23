@@ -5,7 +5,7 @@ summary: Rank compatible embeddings with typed pgvector cosine queries and calib
 stack: [django, postgres, pgvector]
 tags: [search, embeddings, pgvector, retrieval, calibration]
 requires: [supabase-rls-client-reads]
-related_skills: [ai-chat-with-memory]
+related_skills: []
 status: stable
 updated: 2026-11-03
 ---
